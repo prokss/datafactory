@@ -59,7 +59,7 @@
   .dtg .led { width:8px; height:8px; border-radius:50%; background:#3a4453; flex:0 0 auto; transition:all .12s; }
   .dtg.active .led { background:#35c47f; box-shadow:0 0 6px #35c47f; }
   .chleg-dim { color:#7c8797; }
-  .badges { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; font-size:12px; }
+  .badges { display:flex; flex-wrap:wrap; gap:8px; font-size:12px; font-weight:400; }
   .badge { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px;
            background:#222c38; color:var(--muted); }
   .badge.ok   { background:rgba(53,196,127,.15); color:var(--ok); }
@@ -67,6 +67,8 @@
   .badge.bad  { background:rgba(239,106,106,.15); color:var(--bad); }
   #lock { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center;
           justify-content:center; z-index:50; }
+  /*! #lock uses display:flex (ID selector) which overrides [hidden]. Removing this rule
+      leaves the lock screen covering the page forever. Keep it. */
   #lock[hidden] { display:none; }
   #lock .box { background:var(--panel); border:1px solid var(--line); border-radius:12px;
                padding:28px 30px; width:min(360px,90vw); }
@@ -96,8 +98,11 @@
   </span>
 </header>
 <main id="app" hidden>
-  <div class="badges" id="badges"></div>
-  <h1>Dashboard <span id="rangelabel" class="muted" style="font-size:13px; font-weight:400;"></span></h1>
+  <h1 style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+    Dashboard
+    <span id="rangelabel" class="muted" style="font-size:13px; font-weight:400;"></span>
+    <span class="badges" id="badges" style="margin-left:auto;"></span>
+  </h1>
   <div id="charts"></div>
   <div class="filters">
     <div style="display:flex; gap:6px;">
