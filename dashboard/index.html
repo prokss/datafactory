@@ -215,6 +215,8 @@ function fmtBytes(n){
   while(v>=1024 && i<u.length-1){ v/=1024; i++; }
   return (v>=10||i===0? Math.round(v): v.toFixed(1))+' '+u[i];
 }
+
+function fmtInt(n){ return (n||0).toLocaleString('en-US'); }
 function fmtDur(sec){
   sec = Math.round(sec||0);
   const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60;
@@ -302,8 +304,8 @@ function aggregate(){
 function kpiCards(t){
   const dur = t.dur || {}, dOnly = durOnly();
   const dual = (label, count, durSec, col) => {
-    const big = dOnly ? fmtDur(durSec) : count;
-    const sub = dOnly ? `▦ ${count}` : `⏱ ${fmtDur(durSec)}`;
+    const big = dOnly ? fmtDur(durSec) : fmtInt(count);
+    const sub = dOnly ? `▦ ${fmtInt(count)}` : `⏱ ${fmtDur(durSec)}`;
     return `<div class="card"><div class="muted">${label}</div>`+
       `<div style="font-size:24px; font-weight:700; ${col?`color:${col};`:''}">${big}</div>`+
       `<div class="muted" style="font-size:15px; margin-top:2px;">${sub}</div></div>`;
@@ -317,7 +319,7 @@ function kpiCards(t){
     dual('recovered', t.recovered, dur.recovered||0, C.recovered),
     dual('failed', t.failed, dur.failed||0, C.failed),
     plain('Storage', fmtBytes(t.size)),
-    plain('Files', t.files),
+    plain('Files', fmtInt(t.files)),
   ].join('');
 }
 
@@ -347,19 +349,19 @@ function doubleDonut(outer, inner, size, centerNum, centerSub){
 
 function outcomeDonutCard(t){
   const dur = t.dur || {}, dOnly = durOnly();
-  const countData = OUT.map(o=>({name:o, value:t[o], color:C[o]}));
+  const countData = OUT.map(o=>({name:o, value:t[o], color:C[o], disp:fmtInt(t[o])}));
   const durData   = OUT.map(o=>({name:o, value:dur[o]||0, color:C[o], disp:fmtDur(dur[o]||0)}));
   const outer = dOnly ? durData : countData;
   const inner = dOnly ? countData : durData;
-  const centerBig = dOnly ? fmtDur(t.duration) : t.total;
-  const centerSub = dOnly ? `${t.total} ep` : fmtDur(t.duration);
+  const centerBig = dOnly ? fmtDur(t.duration) : fmtInt(t.total);
+  const centerSub = dOnly ? `${fmtInt(t.total)} ep` : fmtDur(t.duration);
   const totalC = OUT.reduce((s,o)=>s+t[o],0)||1;
   const totalD = OUT.reduce((s,o)=>s+(dur[o]||0),0)||1;
   const legend = OUT.map(o=>{
     const cpct=(t[o]/totalC*100).toFixed(0), dpct=((dur[o]||0)/totalD*100).toFixed(0);
-    const countMain = `<b>${t[o]}</b> <span class="muted">${cpct}%</span>`;
+    const countMain = `<b>${fmtInt(t[o])}</b> <span class="muted">${cpct}%</span>`;
     const durMain   = `<b>${fmtDur(dur[o]||0)}</b> <span class="muted">${dpct}%</span>`;
-    const countDim  = `<span class="chleg-dim" style="font-weight:800">${t[o]}</span> <span class="chleg-dim">(${cpct}%)</span>`;
+    const countDim  = `<span class="chleg-dim" style="font-weight:800">${fmtInt(t[o])}</span> <span class="chleg-dim">(${cpct}%)</span>`;
     const durDim    = `<span class="chleg-dim" style="font-weight:800">${fmtDur(dur[o]||0)}</span> <span class="chleg-dim">(${dpct}%)</span>`;
     return `<span class="chleg-i"><span class="sw" style="background:${C[o]}"></span>${o} `+
            `${dOnly?durMain:countMain} ${dOnly?countDim:durDim}</span>`;
@@ -384,17 +386,17 @@ function dailyChart(days, sc, sd){
     const segs = ['failed','recovered','success'].map(o=>{
       const v = vals[o]||0;
       if(!v) return '';
-      const disp = isC ? v : fmtDur(v);
+      const disp = isC ? fmtInt(v) : fmtDur(v);
       return `<div title="${d.label} · ${isC?'count':'time'} · ${o}: ${disp}" style="height:${(v/max*barH).toFixed(1)}px; background:${C[o]};"></div>`;
     }).join('');
-    const lbl = total>0 ? `<div class="dtot" style="bottom:${(fill+2).toFixed(1)}px;">${isC? d.total : fmtDurShort(d.dur_total||0)}</div>` : '';
+    const lbl = total>0 ? `<div class="dtot" style="bottom:${(fill+2).toFixed(1)}px;">${isC? fmtInt(d.total) : fmtDurShort(d.dur_total||0)}</div>` : '';
     return `<div class="dbarone"><div class="dbar">${segs}</div>${lbl}</div>`;
   }
   const cols = days.map(d=>{
     let bars = '';
     if(sc) bars += bar(d,'count');
     if(sd) bars += bar(d,'dur');
-    return `<div class="dcol" title="${d.date} · ${d.total} ep · ${fmtDur(d.dur_total||0)}">
+    return `<div class="dcol" title="${d.date} · ${fmtInt(d.total)} ep · ${fmtDur(d.dur_total||0)}">
       <div class="dbars" style="height:${H}px;">${bars}</div>
       <div class="dlabel">${d.label}</div></div>`;
   }).join('');
@@ -432,9 +434,9 @@ function cellCards(rows){
     const filled = ((isC ? (r.total||0) : (r.duration||0)) / (isC ? maxCount : maxDur)) * 100;
     let segs='';
     OUT.forEach(o=>{ const v=vals[o]||0;
-      if(v) segs+=`<div class="oseg" title="${o} ${isC? v : fmtDurShort(v)}" style="flex:${v}; background:${C[o]};"></div>`; });
+      if(v) segs+=`<div class="oseg" title="${o} ${isC? fmtInt(v) : fmtDurShort(v)}" style="flex:${v}; background:${C[o]};"></div>`; });
     const oth = isC ? (r.other||0) : ((r.dur||{}).other||0);
-    if(oth) segs+=`<div class="oseg" title="other ${isC?oth:fmtDurShort(oth)}" style="flex:${oth}; background:#5b6674;"></div>`;
+    if(oth) segs+=`<div class="oseg" title="other ${isC?fmtInt(oth):fmtDurShort(oth)}" style="flex:${oth}; background:#5b6674;"></div>`;
     return `<div class="obar" style="width:${Math.max(2,filled)}%; min-width:2px; margin-top:3px; height:10px;">${segs||''}</div>`;
   };
   const emptyBar = `<div class="obar" style="margin-top:3px; height:10px;"></div>`;
@@ -460,7 +462,7 @@ function cellCards(rows){
     const sDur = (r.dur||{}).success||0;
     html += `<div class="card" style="padding:8px 10px; min-width:0;" title="${esc(r.name)}">
       ${cellName(cellId, task, false)}
-      <div title="success / total (count)" style="margin-top:6px; font-size:11.5px; font-weight:700; white-space:nowrap;"><span style="color:${C.success};">${r.success||0}</span><span class="muted">/${r.total||0}</span></div>
+      <div title="success / total (count)" style="margin-top:6px; font-size:11.5px; font-weight:700; white-space:nowrap;"><span style="color:${C.success};">${fmtInt(r.success||0)}</span><span class="muted">/${fmtInt(r.total||0)}</span></div>
       ${bar(r,true)}
       <div title="success / total (time)" style="margin-top:5px; font-size:11.5px; font-weight:700; white-space:nowrap;"><span style="color:${C.success};">${fmtDurShort(sDur)}</span><span class="muted">/${fmtDurShort(r.duration||0)}</span></div>
       ${bar(r,false)}
