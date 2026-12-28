@@ -1,0 +1,7 @@
+{
+ "schema_version": 1,
+ "generated_at": "2026-12-28T18:55:01+09:00",
+ "checked_at": "2026-12-28T18:55:01+09:00",
+ "replica_lag_s": 0,
+ "replica_status": "streaming"
+}
